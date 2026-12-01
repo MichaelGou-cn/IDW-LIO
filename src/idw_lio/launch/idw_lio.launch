@@ -1,0 +1,45 @@
+<launch>
+  <arg name="variant" default="f" doc="Estimator variant: f (IDW-LIO-F) or o (IDW-LIO-O)."/>
+  <arg name="selected_package" value="$(eval {'f': 'idw_lio_f', 'o': 'idw_lio_o'}[str(arg('variant')).lower()])"/>
+
+  <!-- Empty overrides use the selected package's launch defaults. -->
+  <arg name="config_file" default=""/>
+  <arg name="rviz" default=""/>
+  <arg name="output_directory" default=""/>
+  <arg name="trajectory_file" default=""/>
+  <arg name="map_directory" default=""/>
+
+  <!-- F-specific overrides. -->
+  <arg name="save_map" default=""/>
+  <arg name="use_voxel_statistics_normal" default=""/>
+  <arg name="tbb" default=""/>
+  <arg name="ahrs" default=""/>
+
+  <!-- O-specific overrides. -->
+  <arg name="parallel_idw" default=""/>
+  <arg name="sequence" default=""/>
+  <arg name="publish_robot_state" default=""/>
+  <arg name="rviz_fixed_frame" default=""/>
+
+  <include file="$(eval find(arg('selected_package')) + '/launch/' + arg('selected_package') + '.launch')">
+    <arg name="config_file" value="$(arg config_file)" if="$(eval arg('config_file') != '')"/>
+    <arg name="rviz" value="$(arg rviz)" if="$(eval arg('rviz') != '')"/>
+    <arg name="output_directory" value="$(arg output_directory)" if="$(eval arg('output_directory') != '')"/>
+    <arg name="trajectory_file" value="$(arg trajectory_file)" if="$(eval arg('trajectory_file') != '')"/>
+    <arg name="map_directory" value="$(arg map_directory)" if="$(eval arg('map_directory') != '')"/>
+
+    <arg name="save_map" value="$(arg save_map)" if="$(eval arg('selected_package') == 'idw_lio_f' and arg('save_map') != '')"/>
+    <arg name="use_voxel_statistics_normal" value="$(arg use_voxel_statistics_normal)"
+         if="$(eval arg('selected_package') == 'idw_lio_f' and arg('use_voxel_statistics_normal') != '')"/>
+    <arg name="tbb" value="$(arg tbb)" if="$(eval arg('selected_package') == 'idw_lio_f' and arg('tbb') != '')"/>
+    <arg name="ahrs" value="$(arg ahrs)" if="$(eval arg('selected_package') == 'idw_lio_f' and arg('ahrs') != '')"/>
+
+    <arg name="parallel_idw" value="$(arg parallel_idw)"
+         if="$(eval arg('selected_package') == 'idw_lio_o' and arg('parallel_idw') != '')"/>
+    <arg name="sequence" value="$(arg sequence)" if="$(eval arg('selected_package') == 'idw_lio_o' and arg('sequence') != '')"/>
+    <arg name="publish_robot_state" value="$(arg publish_robot_state)"
+         if="$(eval arg('selected_package') == 'idw_lio_o' and arg('publish_robot_state') != '')"/>
+    <arg name="rviz_fixed_frame" value="$(arg rviz_fixed_frame)"
+         if="$(eval arg('selected_package') == 'idw_lio_o' and arg('rviz_fixed_frame') != '')"/>
+  </include>
+</launch>

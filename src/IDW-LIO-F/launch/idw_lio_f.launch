@@ -1,0 +1,33 @@
+<launch>
+  <arg name="config_file" default="$(find idw_lio_f)/config/Subt-MRS-corridor.yaml"/>
+  <arg name="use_voxel_statistics_normal" default=""/>
+  <!-- Empty values preserve YAML settings; explicit values override the selected scene. -->
+  <arg name="tbb" default="true"/>
+  <arg name="ahrs" default=""/>
+  <arg name="rviz" default="true"/>
+  <arg name="output_directory" default="$(find idw_lio)/output/idw_lio_f"/>
+  <arg name="trajectory_file" default="$(arg output_directory)/trajectory.tum"/>
+  <arg name="save_map" default="true"/>
+  <arg name="map_directory" default=""/>
+  <!-- Set visible defaults first; the selected scene may override either value. -->
+  <param name="/lio/visualization/normal_length" value="1.0" type="double"/>
+  <param name="/lio/visualization/normal_width" value="0.03" type="double"/>
+  <rosparam file="$(arg config_file)" command="load"/>
+  <param name="/lio/map/save_map" value="$(arg save_map)" type="bool"/>
+  <group if="$(eval arg('map_directory') != '')">
+    <param name="/lio/map/save_map_dir" value="$(arg map_directory)" type="str"/>
+  </group>
+  <group if="$(eval arg('use_voxel_statistics_normal') != '')">
+    <param name="/lio/mapping/use_voxel_statistics_normal" value="$(arg use_voxel_statistics_normal)" type="bool"/>
+  </group>
+  <param name="/lio/tbb/enable" value="$(arg tbb)"/>
+  <group if="$(eval arg('ahrs') != '')">
+    <param name="/lio/enable_ahrs_initalization" value="$(arg ahrs)" type="bool"/>
+  </group>
+  <param name="/lio/output/directory" value="$(arg output_directory)"/>
+  <param name="/lio/output/trajectory_file" value="$(arg trajectory_file)"/>
+  <node pkg="idw_lio_f" type="idw_lio_f_node" name="idw_lio_f" output="screen"/>
+  <group if="$(arg rviz)">
+    <node pkg="rviz" type="rviz" name="idw_lio_f_rviz" args="-d $(find idw_lio_f)/rviz/idw_lio.rviz"/>
+  </group>
+</launch>

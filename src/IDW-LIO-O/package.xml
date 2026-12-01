@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>idw_lio_o</name>
+  <version>1.0.0</version>
+  <description>Optimization-based IDW-LIO-O, derived from LIO-SAM-6AXIS.</description>
+
+  <maintainer email="shant@mit.edu">Tixiao Shan</maintainer>
+  <author>Tixiao Shan</author>
+  <author email="22313021@zju.edu.cn">MichaelGou-cn</author>
+  <license>BSD-3-Clause</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <depend>boost</depend>
+  <depend>cv_bridge</depend>
+  <depend>geometry_msgs</depend>
+  <depend>gtsam</depend>
+  <depend>libxml2</depend>
+  <depend>nav_msgs</depend>
+  <depend>libopencv-dev</depend>
+  <depend>pcl_conversions</depend>
+  <depend>rosbag</depend>
+  <depend>roscpp</depend>
+  <depend>rospy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>tf</depend>
+  <depend>tf2_msgs</depend>
+  <depend>visualization_msgs</depend>
+
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>idw_lio_f</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export/>
+</package>

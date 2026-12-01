@@ -1,0 +1,11 @@
+<launch>
+
+	<arg name="project" default="idw_lio_o"/>
+
+    <param name="robot_description" command="$(find xacro)/xacro $(find idw_lio_o)/launch/include/config/robot.urdf.xacro" />
+
+    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" respawn="true">
+        <!-- <param name="tf_prefix" value="$(env ROS_HOSTNAME)"/> -->
+    </node>
+  
+</launch>

@@ -1,0 +1,109 @@
+lio_sam_6axis:
+
+
+  pointCloudTopic: "/hesai/pandar"               # Point cloud data
+  imuTopic: "/raw_imu"                         # IMU data
+  odomTopic: "odometry/imu"                   # IMU pre-preintegration odometry, same frequency as IMU
+  gpsTopic: "/gps_odom"                   # GPS odometry topic from navsat, see module_navsat.launch file
+
+
+  # Frames
+  lidarFrame: "base_link"
+  baselinkFrame: "base_link"
+  odometryFrame: "odom"
+  mapFrame: "map"
+
+  # GPS Settings
+  useGPS: false
+  useImuHeadingInitialization: false           # if using GPS data, set to "true"
+  useGpsElevation: false                      # if GPS elevation is bad, set to "false"
+  gpsCovThreshold: 2.0                        # m^2, threshold for using GPS data
+  poseCovThreshold: 25.0                      # m^2, threshold for using GPS data
+  covariance: 4.0
+  offsetX: 778168.0
+  offsetY: 3351526.0
+  offsetZ: 12.0
+
+  # Export settings
+  savePCD: false                              # https://github.com/TixiaoShan/LIO-SAM/issues/3
+  # in your home folder, starts and ends with "/". Warning: the code deletes "LOAM" folder then recreates it. See "mapOptimization" for implementation
+  savePCDDirectory: "/tmp/idw_lio/maps/"      # change to your own
+
+  # Sensor Settings
+  sensor: hesai                            # lidar sensor type, 'velodyne' or 'ouster' or 'livox' or 'hesai'
+  N_SCAN: 40                                  # number of lidar channel (i.e., 16, 32, 64, 128)
+  Horizon_SCAN: 1800                          # lidar horizontal resolution (Velodyne:1800, Ouster:512,1024,2048)
+  timeField: "timestamp"                           # point timestamp field, Velodyne - "time", Ouster - "t", Hesai - "timestamp" or "timestampSec"
+  downsampleRate: 1                           # default: 1. Downsample your data if too many points. i.e., 16 = 64 / 4, 16 = 16 / 1
+  lidarMinRange: 1.0                          # default: 1.0, minimum lidar range to be used
+  lidarMaxRange: 150.0                       # default: 1000.0, maximum lidar range to be used
+
+  # IMU Settings
+  imuType: 0                                  # 0 uses the fixed extrinsic orientation (6-axis). 1 uses the message quaternion (9-axis).
+  transform_imu_input: true                    # Convert /raw_imu from g and deg/s to SI and flip Y/Z after extrinsicRot.
+  imuAccNoise: 3.9939570888238808e-03
+  imuGyrNoise: 1.5636343949698187e-03
+  imuAccBiasN: 6.4356659353532566e-05
+  imuGyrBiasN: 3.5640318696367613e-05
+  imuGravity: 9.80511
+  imuRPYWeight: 0.01
+
+  # IMU calibration (for Hesai sensor, required 3-axis calibration)
+  imuAccBias_N: [0.001, 0.001, 0.001]
+  imuGyrBias_N: [0.001, 0.001, 0.001]
+  imuGravity_N: [0.0, 9.80511, 0.0]
+
+
+  extrinsicTrans: [0.081805654035012, 0.558518637861613, -1.611106975000312] # for sequence 04(03)
+  extrinsicRot: [-0.065678432049126, 0.997239164785689, -0.034646670563126,
+                 -0.997830618943687, -0.065480994723973, 0.006804059701196,
+                  0.004516576361225, 0.035018388705085, 0.999376462095477]
+  extrinsicRPY: [-0.065678432049126, -0.997830618943687, 0.004516576361225,
+                  0.997239164785689, -0.065480994723973, 0.035018388705085,
+                -0.034646670563126,  0.006804059701196, 0.999376462095477]
+
+  # LOAM feature threshold
+  edgeThreshold: 1.0
+  surfThreshold: 0.1
+  edgeFeatureMinValidNum: 10
+  surfFeatureMinValidNum: 100
+
+  # voxel filter paprams
+  odometrySurfLeafSize: 0.4
+  mappingCornerLeafSize: 0.2
+  mappingSurfLeafSize: 0.4
+
+  # robot motion constraint (in case you are using a 2D robot)
+  z_tollerance: 1000                            # meters
+  rotation_tollerance: 1000                     # radians
+
+  # CPU Params
+  numberOfCores: 8                            # number of cores for mapping optimization
+  mappingProcessInterval: 0.1                  # seconds, regulate mapping frequency 0.15 and 0.05 for frame
+
+  # Surrounding map
+  surroundingkeyframeAddingDistThreshold: 0.3   # meters, regulate keyframe adding threshold
+  surroundingkeyframeAddingAngleThreshold: 0.2  # radians, regulate keyframe adding threshold
+  surroundingKeyframeDensity: 2.0               # meters, downsample surrounding keyframe poses   
+  surroundingKeyframeSearchRadius: 50.0         # meters, within n meters scan-to-map optimization (when loop closure disabled)
+
+  # Loop closure
+  loopClosureEnableFlag: false
+  loopClosureFrequency: 1.0                     # Hz, regulate loop closure constraint add frequency
+  surroundingKeyframeSize: 50                   # submap size (when loop closure enabled)
+  historyKeyframeSearchRadius: 15.0             # meters, key frame that is within n meters from current pose will be considerd for loop closure
+  historyKeyframeSearchTimeDiff: 30.0           # seconds, key frame that is n seconds older will be considered for loop closure
+  historyKeyframeSearchNum: 25                  # number of hostory key frames will be fused into a submap for loop closure
+  historyKeyframeFitnessScore: 0.1              # icp threshold, the smaller the better alignment
+
+  # Visualization
+  globalMapVisualizationSearchRadius: 1000.0    # meters, global map visualization radius
+  globalMapVisualizationPoseDensity: 10.0       # meters, global map visualization keyframe density
+  globalMapVisualizationLeafSize: 1.0           # meters, global map visualization cloud density
+
+
+  # Normal Density Weighting (Inverse Density Weighting for Surface Points)
+  enableParallelNormalDensityWeighting: true
+  pitchExcludeMin: 30.0                         # Minimum pitch angle (degrees) for high-pitch exclusion
+  adaptiveSigma: 6                            # Sigma parameter for adaptive histogram (degrees)
+  softVoteScale: 1000000                          # Soft voting scale factor for histogram

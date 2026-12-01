@@ -1,0 +1,77 @@
+lio:
+  enable_ahrs_initalization: false  # Optional AHRS; static initialization by default.
+  # Map settings
+  map:
+    save_map: false
+    if_filter: false
+    save_map_dir: "map"
+    map_name: "map.pcd"
+    ds_size: 0.3
+    save_interval: -1    # -1 stores all frames directly (may cause excessive memory usage).
+                          # Values > 0 save one frame every N frames, then merge at the end."/hori/hesai/pandar"
+
+ # ROS Topic input
+  ros:
+
+    lidar_topic: "/hesai/pandar"
+    imu_topic: "/raw_imu"
+
+  # Sensor Configuration
+  sensor:
+    lidar_type: 2
+    blind: 2.0
+    maxrange: 150.0
+    filter_rate: 3.0
+    enable_downsample: true
+    voxel_fliter_size: 0.5
+    gravity_norm: 9.7946
+    imu_type: 1
+    transform_imu_input: true
+    imu_na: 0.1
+    imu_ng: 0.1
+    imu_nba: 0.0001
+    imu_nbg: 0.0001
+
+  extrinsic:
+
+    lidar_imu: [0.081805654035012, 0.558518637861613, -1.611106975000312,
+              -0.065678432049126, -0.997830618943687, 0.004516576361225,
+                 0.997239164785689, -0.065480994723973, 0.035018388705085,
+                  -0.034646670563126, 0.006804059701196, 0.999376462095477] 
+
+  
+
+  # Vox hash Map
+  hash_map:
+    hash_capacity: 100000000
+    vox_resolution: 0.5
+
+  # Kalman Filter Parameters
+  kf:
+    kf_type: 0
+    kf_max_iterations: 4
+    kf_align_gravity: true
+    kf_quit_eps: 0.001
+
+  # output
+  output:
+    save_tum: true
+    robot:  false          # Publish pose for the mavros.
+    plan_env_world: false
+    plan_env_body:  false
+    planner: false         # Only publish point cloud data. This parameter is gradually deprecated.
+    map:    true           # Visualize point cloud data
+    dense:  true
+    pub_step: 1           # Control the frequency of point cloud visualization to save TCP bandwidth
+
+  mapping:
+    use_voxel_statistics_normal: false  # true: use reliable map-voxel normals for IDW statistics
+    voxel_statistics_normal:
+      min_points: 6                   # accepted map points; independent of representative-point count
+    soft_vote_scale: 10000
+    adaptive_sigma: 6
+    pitch_exclude_min: 30
+    plane_fit_method: legacy
+  # TBB Parallel Processing Control
+  tbb:
+    enable: true               # Enable/disable parallel processing for all supported stages

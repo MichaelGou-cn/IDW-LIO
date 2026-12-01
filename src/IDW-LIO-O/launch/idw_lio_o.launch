@@ -1,0 +1,45 @@
+<launch>
+  <arg name="config_file" default="$(find idw_lio_o)/config/Subt-MRS-corridor.yaml"/>
+  <arg name="parallel_idw" default="true"/>
+  <arg name="rviz" default="true"/>
+  <arg name="output_directory" default="$(find idw_lio)/output/idw_lio_o"/>
+  <arg name="sequence" default="run"/>
+  <arg name="publish_robot_state" default="true"/>
+  <arg name="trajectory_file"
+       default="$(arg output_directory)/trajectory.tum"/>
+  <arg name="map_directory" default="$(arg output_directory)/map"/>
+
+  <rosparam file="$(arg config_file)" command="load"/>
+  <param name="/lio_sam_6axis/enableParallelNormalDensityWeighting"
+         value="$(arg parallel_idw)"/>
+  <param name="/saveDirectory" value="$(arg output_directory)"/>
+  <param name="/configDirectory" value="$(find idw_lio_o)/config"/>
+  <param name="/sequence" value="$(arg sequence)"/>
+  <param name="/lio_sam_6axis/savePCDDirectory" value="$(arg map_directory)"/>
+
+  <node pkg="idw_lio_o" type="idw_lio_o_imuPreintegration"
+        name="idw_lio_o_imuPreintegration" output="screen"/>
+  <node pkg="idw_lio_o" type="idw_lio_o_imageProjection"
+        name="idw_lio_o_imageProjection" output="screen"/>
+  <node pkg="idw_lio_o" type="idw_lio_o_featureExtraction"
+        name="idw_lio_o_featureExtraction" output="screen"/>
+  <node pkg="idw_lio_o" type="idw_lio_o_mapOptmization"
+        name="idw_lio_o_mapOptmization" output="screen"/>
+  <node pkg="idw_lio_o" type="idw_lio_o_trajectory_recorder"
+        name="idw_lio_o_trajectory_recorder" output="screen">
+    <param name="input_topic" value="/lio_sam_6axis/mapping/odometry"/>
+    <param name="output_file" value="$(arg trajectory_file)"/>
+  </node>
+
+  <include file="$(find idw_lio_o)/launch/include/module_robot_state_publisher.launch"
+           if="$(arg publish_robot_state)"/>
+
+  <arg name="rviz_fixed_frame" default="odom"/>
+  <node pkg="rviz" type="rviz" name="idw_lio_o_rviz"
+        args="-d $(find idw_lio_f)/rviz/idw_lio.rviz -f $(arg rviz_fixed_frame)"
+        if="$(arg rviz)">
+    <remap from="/lio/cloud_world" to="/lio_sam_6axis/mapping/cloud_registered"/>
+    <remap from="/lio/path" to="/path"/>
+    <remap from="/lio/odom" to="/lio_sam_6axis/mapping/odometry"/>
+  </node>
+</launch>

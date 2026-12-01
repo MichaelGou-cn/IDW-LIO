@@ -1,0 +1,68 @@
+# Urban_UGV2 sensor settings adapted from the reference five-scene experiment.
+lio:
+  map:
+    save_map: false
+    if_filter: false
+    save_map_dir: map
+    map_name: map.pcd
+    ds_size: 0.3
+    save_interval: 500
+  ros:
+    lidar_topic: /velodyne_points
+    imu_topic: /imu/data
+  sensor:
+    lidar_type: 4
+    blind: 2.0
+    maxrange: 150.0
+    filter_rate: 3.0
+    enable_downsample: true
+    voxel_fliter_size: 0.25
+    gravity_norm: 9.7946
+    imu_type: 0
+    transform_imu_input: false
+    imu_na: 0.1
+    imu_ng: 0.1
+    imu_nba: 0.0001
+    imu_nbg: 0.0001
+  extrinsic:
+    lidar_imu:
+    - 0
+    - 0
+    - 0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+  hash_map:
+    hash_capacity: 100000000
+    vox_resolution: 0.25
+  kf:
+    kf_type: 0
+    kf_max_iterations: 4
+    kf_align_gravity: true
+    kf_quit_eps: 0.001
+  output:
+    robot: false
+    plan_env_world: false
+    plan_env_body: false
+    planner: false
+    map: true
+    dense: false
+    pub_step: 5
+    save_tum: true
+  mapping:
+    use_voxel_statistics_normal: true  # true: use reliable map-voxel normals for IDW statistics
+    voxel_statistics_normal:
+      min_points: 5                   # accepted map points; independent of representative-point count
+    soft_vote_scale: 10000
+    adaptive_sigma: 1.5
+    pitch_exclude_min: 30
+    plane_fit_method: pca
+  tbb:
+    enable: true
+  enable_ahrs_initalization: false

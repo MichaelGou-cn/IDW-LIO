@@ -1,0 +1,9 @@
+.catkin_workspace
+/build/
+/devel/
+/install/
+/logs/
+/idw_lio_f_output/
+/src/idw_lio/output/
+.vscode/
+/outputs/
