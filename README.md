@@ -6,31 +6,11 @@
 
 LiDAR–inertial odometry for corridors, tunnels, and other environments with uneven directional constraints.
 
-[Manuscript (PDF)](docs/assets/idw-lio-manuscript.pdf) · [Demos](#demos) · [Method](#method) · [Results](#results) · [Quick start](#quick-start)
+[Manuscript (PDF)](docs/assets/idw-lio-manuscript.pdf) · [Method](#method) · [Results](#results) · [Quick start](#quick-start) · [Project website](#project-website)
 
 </div>
 
 ![Point-cloud results from the IDW-LIO evaluation](docs/assets/figures/overview.webp)
-
-## Demos
-
-### Project overview
-
-The 8:17 paper presentation explains the method and benchmark results with English narration and embedded English captions. The four complete sequence demos begin at 2:55.
-
-This video uses an edited version of [Wallpaper](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100843) by Kevin MacLeod (incompetech.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-[![Watch the IDW-LIO paper presentation](docs/assets/demos/overview.webp)](docs/assets/demos/overview.mp4)
-
-### Sequence demos
-
-All four sequence videos show dataset playback at **12×**.
-
-| SubT-MRS Corridor01 · 12× | Leap-SLAM Tunnel 1 · 12× |
-| :---: | :---: |
-| [![Watch Corridor01 at 12×](docs/assets/demos/corridor01.webp)](docs/assets/demos/corridor01.mp4) | [![Watch Leap-SLAM Tunnel 1 at 12×](docs/assets/demos/tunnel1.webp)](docs/assets/demos/tunnel1.mp4) |
-| **Grape Orchard · 12×** | **Campus · 12×** |
-| [![Watch Grape Orchard at 12×](docs/assets/demos/orchard.webp)](docs/assets/demos/orchard.mp4) | [![Watch Campus at 12×](docs/assets/demos/campus.webp)](docs/assets/demos/campus.mp4) |
 
 ## Method
 
