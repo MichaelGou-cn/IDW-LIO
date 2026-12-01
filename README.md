@@ -6,7 +6,7 @@
 
 LiDAR–inertial odometry for corridors, tunnels, and other environments with uneven directional constraints.
 
-[Manuscript (PDF)](docs/assets/idw-lio-manuscript.pdf) · [Method](#method) · [Results](#results) · [Quick start](#quick-start) · [Project website](#project-website)
+[Manuscript (PDF)](docs/assets/idw-lio-manuscript.pdf) · [Method](#method) · [Results](#results) · [Quick start](#quick-start)
 
 </div>
 
@@ -133,10 +133,6 @@ F always uses IDW for point-to-plane observations. With `use_voxel_statistics_no
 F initializes and maps with live sensor inputs or matching ROS bag topics. In `hesai_zjg.yaml`, `lio.sensor.jt128_imu: true` selects the native JT128 acceleration data, converts angular velocities from degrees per second to radians per second, and checks covariance flags and quaternion norm for usable orientations. Other scenes use their configured IMU inputs.
 
 </details>
-
-## Project website
-
-Open [docs/index.html](docs/index.html) in a browser from your local checkout to preview the project page and play all five videos. After pushing the repository to GitHub, open **Settings → Pages**, choose **Deploy from a branch**, select the project branch and the `/docs` folder, then save. [GitHub Pages setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## Acknowledgments and licenses
 
