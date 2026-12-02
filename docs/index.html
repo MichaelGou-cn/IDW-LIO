@@ -352,7 +352,7 @@
         <div>
           <p class="eyebrow"><span class="rule" aria-hidden="true"></span> Quickstart</p>
           <h2 id="quickstart-title">Run IDW-LIO</h2>
-          <p>Build the Catkin workspace with ROS Noetic, then choose the filter-based or optimization-based variant. Both launches use the SubT-MRS corridor configuration by default.</p>
+          <p>Clone the repository into a Catkin workspace with ROS Noetic, then choose the filter-based or optimization-based variant. Both launches use the SubT-MRS corridor configuration by default.</p>
           <a class="button button-primary repo-link" data-github-repository hidden>View source on GitHub</a>
         </div>
         <div class="terminal">
@@ -360,9 +360,10 @@
             <span>Bash · Ubuntu 20.04 / ROS Noetic</span>
             <button class="copy-button" type="button" aria-live="polite" data-copy="launch-commands" hidden>Copy commands</button>
           </div>
-          <pre><code id="launch-commands"># From the IDW-LIO workspace
-source /opt/ros/noetic/setup.bash
-catkin_make -DPYTHON_EXECUTABLE=/usr/bin/python3 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -j2
+          <pre><code id="launch-commands">mkdir -p ~/catkin_ws/src &amp;&amp; cd ~/catkin_ws/src
+git clone https://github.com/MichaelGou-cn/IDW-LIO.git
+cd ~/catkin_ws
+catkin_make -j2
 source devel/setup.bash
 
 # Select one variant per launch

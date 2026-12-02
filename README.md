@@ -16,7 +16,7 @@ LiDAR–inertial odometry for corridors, tunnels, and other environments with un
 
 In a long corridor, wall normals constrain motion across the corridor much more strongly than motion along it. IDW-LIO projects correspondence normals onto the horizontal plane, estimates their directional density with dual-direction soft voting, and gives greater weight to normals in sparsely represented directions. Normalizing the weights preserves their total. The method relies on sparse but nonzero geometric support in the weak directions.
 
-The same weighting feeds two estimators. [**IDW-LIO-F**](src/IDW-LIO-F/) uses an iterated extended Kalman filter with optional subvoxel-statistics normal estimation. [**IDW-LIO-O**](src/IDW-LIO-O/) applies the weighting in least-squares optimization. Both run through the [shared ROS launch file](src/idw_lio/launch/idw_lio.launch).
+The same weighting feeds two estimators. [**IDW-LIO-F**](IDW-LIO-F/) uses an iterated extended Kalman filter with optional subvoxel-statistics normal estimation. [**IDW-LIO-O**](IDW-LIO-O/) applies the weighting in least-squares optimization. Both run through the [shared ROS launch file](idw_lio/launch/idw_lio.launch).
 
 ![IDW-LIO pipeline from correspondence normals and directional weighting to the filter and optimizer](docs/assets/figures/pipeline.webp)
 
@@ -37,26 +37,25 @@ On Corridor01, inverse density weighting lowered the mean horizontal condition n
 
 ### Build
 
-The Catkin workspace contains the shared `idw_lio` launch package, the filter `idw_lio_f`, and the optimizer `idw_lio_o`. Use Ubuntu 20.04 with ROS Noetic, a C++17 compiler, and CMake 3.16 or newer.
+This repository contains three side-by-side ROS packages: the shared `idw_lio` launch package, the filter `idw_lio_f`, and the optimizer `idw_lio_o`. Use Ubuntu 20.04 with ROS Noetic, a C++17 compiler, and CMake 3.16 or newer.
 
-Install both GTSAM 4.0.3 development packages before resolving the remaining dependencies with `rosdep`. The package versions below are for Ubuntu 20.04 (`focal`). [BorgLab GTSAM 4.0 PPA](https://launchpad.net/~borglab/+archive/ubuntu/gtsam-release-4.0)
+Install the required system dependencies and GTSAM 4.0.3 development packages for Ubuntu 20.04 (`focal`). [BorgLab GTSAM 4.0 PPA](https://launchpad.net/~borglab/+archive/ubuntu/gtsam-release-4.0)
 
 ```bash
 sudo apt update
-sudo apt install build-essential cmake python3-rosdep ros-noetic-catkin software-properties-common
+sudo apt install build-essential cmake software-properties-common libtbb-dev libgoogle-glog-dev libgflags-dev libxml2-dev
 sudo add-apt-repository ppa:borglab/gtsam-release-4.0
 sudo apt update
 sudo apt install libgtsam-dev=4.0.3-1ubuntu1 libgtsam-unstable-dev=4.0.3-1ubuntu1
 ```
 
-Run the following from the workspace root. Initialize `rosdep` once per machine. The GTSAM key is skipped because the packages are installed above.
+Clone the repository into your Catkin workspace `src/` directory and build:
 
 ```bash
-source /opt/ros/noetic/setup.bash
-sudo rosdep init  # First-time rosdep setup only
-rosdep update --include-eol-distros --rosdistro=noetic
-rosdep install --from-paths src --ignore-src --rosdistro=noetic --skip-keys=gtsam -y
-catkin_make -DPYTHON_EXECUTABLE=/usr/bin/python3 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -j2
+mkdir -p ~/catkin_ws/src && cd ~/catkin_ws/src
+git clone https://github.com/MichaelGou-cn/IDW-LIO.git
+cd ~/catkin_ws
+catkin_make -j2
 source devel/setup.bash
 ```
 
@@ -77,11 +76,11 @@ Start the LiDAR and IMU publishers for the selected configuration, or play a mat
 When the bag finishes, stop the estimator and run the following from the workspace root with `evo` installed. The reported `rmse` is the root mean square of the translational absolute pose errors after SE(3) alignment. The manuscript reports the mean over three runs. [evo metrics guide](https://github.com/MichaelGrupp/evo/wiki/Metrics)
 
 ```bash
-evo_ape tum /path/to/corridor01_ground_truth.tum src/idw_lio/output/idw_lio_f/trajectory.tum \
+evo_ape tum /path/to/corridor01_ground_truth.tum src/IDW-LIO/idw_lio/output/idw_lio_f/trajectory.tum \
   --align --pose_relation trans_part
 ```
 
-Use `config_file` to choose a YAML file from the [F configurations](src/IDW-LIO-F/config/) or [O configurations](src/IDW-LIO-O/config/). The two variants include corridor, Leap-SLAM, and campus configurations. The orchard configuration is provided for F.
+Use `config_file` to choose a YAML file from the [F configurations](IDW-LIO-F/config/) or [O configurations](IDW-LIO-O/config/). The two variants include corridor, Leap-SLAM, and campus configurations. The orchard configuration is provided for F.
 
 For GEODE, use F with `GEODE_alpha_bridge.yaml` for Bridge01 or `GEODE_gamma.yaml` for the gamma tunnel sequences. For Leap-SLAM, use `leap-slam.yaml` and follow the start-to-end length protocol in the manuscript. [GEODE downloads](https://thisparticle.github.io/geode/) · [Leap-SLAM downloads](https://js-ch3n.github.io/leap-slam.io/)
 
@@ -117,7 +116,7 @@ All shipped O configurations explicitly use `imuType: 0`. Only Campus enables `t
 
 Omitted arguments use the selected variant's defaults. You can also call `roslaunch idw_lio_f idw_lio_f.launch` or `roslaunch idw_lio_o idw_lio_o.launch` directly.
 
-Outputs go under `src/idw_lio/output/` by default.
+Outputs go under `idw_lio/output/` inside the repository (i.e. `src/IDW-LIO/idw_lio/output/` in the workspace) by default.
 
 | Variant | TUM trajectory | PCD map |
 | :--- | :--- | :--- |
@@ -126,7 +125,7 @@ Outputs go under `src/idw_lio/output/` by default.
 
 F saves its map at clean shutdown. Use `save_map:=false` to disable the export. For O, run `rosservice call /lio_sam_6axis/save_map "{}"` after processing the data and before stopping the nodes. O rebuilds the `sequence` subdirectory of its output directory on launch. The default sequence is `run`. Use distinct output directories to retain results from multiple runs.
 
-Both variants use the [shared RViz configuration](src/IDW-LIO-F/rviz/idw_lio.rviz). O retains the existing `/lio_sam_6axis` parameters and topics and supplies RViz remaps for the point cloud, path, and odometry.
+Both variants use the [shared RViz configuration](IDW-LIO-F/rviz/idw_lio.rviz). O retains the existing `/lio_sam_6axis` parameters and topics and supplies RViz remaps for the point cloud, path, and odometry.
 
 F always uses IDW for point-to-plane observations. With `use_voxel_statistics_normal` enabled, RViz shows the voxel-statistics normals used by IDW, with KNN plane fitting where a voxel normal is unavailable. Disabling the option stops publication to `/lio/point_normals`.
 
@@ -139,4 +138,4 @@ F initializes and maps with live sensor inputs or matching ROS bag topics. In `h
 - **IDW-LIO-F** builds on the ROS 1 implementation of Super-LIO developed by Liansheng Wang and contributors. It retains the upstream authorship and uses commit `60b57aaac8dc397f80c56364e7ccb008c300cc29`. [Super-LIO ROS 1 source](https://github.com/Liansheng-Wang/Super-LIO/tree/60b57aaac8dc397f80c56364e7ccb008c300cc29)
 - **IDW-LIO-O** builds on JokerJohn's six-axis adaptation of LIO-SAM and retains Tixiao Shan's original copyright notice. [LIO-SAM-6AXIS](https://github.com/JokerJohn/LIO_SAM_6AXIS) · [LIO-SAM](https://github.com/TixiaoShan/LIO-SAM)
 
-The shared launch package and IDW-LIO-F use GPL-3.0-only. IDW-LIO-O uses BSD-3-Clause. The notices for bundled components include the MIT/X11 license from GeographicLib 1.49 and the Livox ROS Driver MIT license. [Shared launch license](src/idw_lio/LICENSE) · [IDW-LIO-F license](src/IDW-LIO-F/LICENSE) · [IDW-LIO-O license](src/IDW-LIO-O/LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+The shared launch package and IDW-LIO-F use GPL-3.0-only. IDW-LIO-O uses BSD-3-Clause. The notices for bundled components include the MIT/X11 license from GeographicLib 1.49 and the Livox ROS Driver MIT license. [Shared launch license](idw_lio/LICENSE) · [IDW-LIO-F license](IDW-LIO-F/LICENSE) · [IDW-LIO-O license](IDW-LIO-O/LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
