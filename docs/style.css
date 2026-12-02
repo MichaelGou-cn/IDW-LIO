@@ -461,3 +461,19 @@ code { font-family: var(--mono); }
   .result-table { padding: .68rem; }
   th, td { font-size: .83rem; }
 }
+
+.demo-option > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+#overview, #orchard, #campus { container-type: inline-size; }
+.video-point-key { display: none; }
+@container (max-width: 40rem) {
+  .demo-caption { align-items: start; flex-direction: column; }
+  .video-point-key {
+    display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .75rem 0 0;
+    padding: 0; list-style: none; color: #21352e; font-size: 1rem; line-height: 1.4;
+  }
+  .video-point-key li { display: inline-flex; align-items: center; gap: .42rem; }
+  .video-point-key i { width: .72rem; height: .72rem; border-radius: 50%; }
+  .point-high { background: #b52d2c; }
+  .point-low { background: #285aaf; }
+  .point-ground { background: #287040; }
+}

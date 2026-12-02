@@ -617,7 +617,65 @@ void IdwLioF::Observe() {
 
       tbb::enumerable_thread_specific<LocalHistogram> tls_hist;
 
-      // Compute the normal-vector distribution density
+      // Compute the normal-vector distribution density via dual-direction soft voting
+      auto vote_point = [&](int idx, std::array<int, kMaxBins>& local_bins) {
+        if (!effect_mask_[idx]) {
+          _bin_floats[idx] = -1.0f;
+          return;
+        }
+
+        const double* statistics_normal = g_voxel_statistics_normal_options.enable
+            ? statistics_normals_[idx].data() : abcd_vec_[idx].data();
+        const double nx = statistics_normal[0];
+        const double ny = statistics_normal[1];
+        const double nz = statistics_normal[2]; // Extract normal Z for pitch filtering
+
+        // Check whether the point belongs to a high-elevation direction (Pitch Filter)
+        const double abs_nz = g_voxel_statistics_normal_options.enable && statistics_normal_from_voxel_[idx]
+            ? std::min(1.0, std::abs(nz)) : std::abs(nz);
+        const double pitch_deg = std::asin(abs_nz) * 180.0 / M_PI;
+        if (pitch_deg > g_pitch_exclude_min &&
+            pitch_deg < 180.0 - static_cast<double>(g_pitch_exclude_min)) {
+          is_high_pitch[idx] = true;
+          _bin_floats[idx] = -1.0f;
+          return;
+        }
+
+        // Soft-vote the positive normal direction
+        double angle_rad_pos = std::atan2(ny, nx);
+        if (angle_rad_pos < 0.0) angle_rad_pos += 2.0 * M_PI;
+
+        const double bin_float_pos = angle_rad_pos * static_cast<double>(hist_num_bins) / (2.0 * M_PI);
+        _bin_floats[idx] = static_cast<float>(bin_float_pos); // Store the positive-direction bin position
+
+        int idx_l_pos = static_cast<int>(bin_float_pos);
+        int idx_r_pos = idx_l_pos + 1;
+        const double weight_r_pos = bin_float_pos - static_cast<double>(idx_l_pos);
+        const double weight_l_pos = 1.0 - weight_r_pos;
+
+        idx_l_pos %= hist_num_bins;
+        idx_r_pos %= hist_num_bins;
+
+        local_bins[idx_l_pos] += static_cast<int>(weight_l_pos * g_soft_vote_scale);
+        local_bins[idx_r_pos] += static_cast<int>(weight_r_pos * g_soft_vote_scale);
+
+        // Soft-vote the negative normal direction (180 degrees apart)
+        double angle_rad_neg = angle_rad_pos + M_PI;
+        if (angle_rad_neg >= 2.0 * M_PI) angle_rad_neg -= 2.0 * M_PI;
+
+        const double bin_float_neg = angle_rad_neg * static_cast<double>(hist_num_bins) / (2.0 * M_PI);
+
+        int idx_l_neg = static_cast<int>(bin_float_neg);
+        int idx_r_neg = idx_l_neg + 1;
+        const double weight_r_neg = bin_float_neg - static_cast<double>(idx_l_neg);
+        const double weight_l_neg = 1.0 - weight_r_neg;
+
+        idx_l_neg %= hist_num_bins;
+        idx_r_neg %= hist_num_bins;
+
+        local_bins[idx_l_neg] += static_cast<int>(weight_l_neg * g_soft_vote_scale);
+        local_bins[idx_r_neg] += static_cast<int>(weight_r_neg * g_soft_vote_scale);
+      };
 
       if (g_enable_tbb) {
         parallelFor(
@@ -625,91 +683,13 @@ void IdwLioF::Observe() {
           [&](const tbb::blocked_range<size_t>& r) {
             auto& local_bins = tls_hist.local().bins;
             for (size_t r_s = r.begin(); r_s < r.end(); ++r_s) {
-              int idx = effect_knn_idxs_[r_s];
-              if (!effect_mask_[idx]) {
-                _bin_floats[idx] = -1.0f;
-                continue;
-              }
-
-              const double* statistics_normal = g_voxel_statistics_normal_options.enable
-                  ? statistics_normals_[idx].data() : abcd_vec_[idx].data();
-              const double nx = statistics_normal[0];
-              const double ny = statistics_normal[1];
-              const double nz = statistics_normal[2]; // Extract normal Z for pitch filtering
-
-              // Check whether the point belongs to a high-elevation direction (Pitch Filter)
-              const double abs_nz = g_voxel_statistics_normal_options.enable && statistics_normal_from_voxel_[idx]
-                  ? std::min(1.0, std::abs(nz)) : std::abs(nz);
-              double pitch_deg = std::asin(abs_nz) * 180.0 / M_PI;
-              if (pitch_deg > g_pitch_exclude_min &&
-                  pitch_deg < 180.0 - static_cast<double>(g_pitch_exclude_min)) {
-                  is_high_pitch[idx] = true;
-                  _bin_floats[idx] = -1.0f;
-                  continue;
-              }
-
-              // Bin the positive normal direction
-              double angle_rad_pos = std::atan2(ny, nx);
-              if (angle_rad_pos < 0.0) angle_rad_pos += 2.0 * M_PI;
-
-              const double bin_float_pos = angle_rad_pos * static_cast<double>(hist_num_bins) / (2.0 * M_PI);
-              _bin_floats[idx] = static_cast<float>(static_cast<int>(bin_float_pos) % hist_num_bins);
-
-              const int bin_pos = static_cast<int>(bin_float_pos) % hist_num_bins;
-              local_bins[bin_pos] += g_soft_vote_scale;
-
-              // Bin the negative normal direction (180 degrees apart)
-              double angle_rad_neg = angle_rad_pos + M_PI;
-              if (angle_rad_neg >= 2.0 * M_PI) angle_rad_neg -= 2.0 * M_PI;
-
-              const double bin_float_neg = angle_rad_neg * static_cast<double>(hist_num_bins) / (2.0 * M_PI);
-
-              const int bin_neg = static_cast<int>(bin_float_neg) % hist_num_bins;
-              local_bins[bin_neg] += g_soft_vote_scale;
+              vote_point(effect_knn_idxs_[r_s], local_bins);
             }
         });
       } else {
-        // Serial version
         auto& local_bins = tls_hist.local().bins;
         for (size_t r_s = 0; r_s < effect_knn_num_; ++r_s) {
-          int idx = effect_knn_idxs_[r_s];
-          if (!effect_mask_[idx]) {
-            _bin_floats[idx] = -1.0f;
-            continue;
-          }
-
-          const double* statistics_normal = g_voxel_statistics_normal_options.enable
-              ? statistics_normals_[idx].data() : abcd_vec_[idx].data();
-          const double nx = statistics_normal[0];
-          const double ny = statistics_normal[1];
-          const double nz = statistics_normal[2];
-
-          const double abs_nz = g_voxel_statistics_normal_options.enable && statistics_normal_from_voxel_[idx]
-              ? std::min(1.0, std::abs(nz)) : std::abs(nz);
-          double pitch_deg = std::asin(abs_nz) * 180.0 / M_PI;
-          if (pitch_deg > g_pitch_exclude_min &&
-              pitch_deg < 180.0 - static_cast<double>(g_pitch_exclude_min)) {
-              is_high_pitch[idx] = true;
-              _bin_floats[idx] = -1.0f;
-              continue;
-          }
-
-          double angle_rad_pos = std::atan2(ny, nx);
-          if (angle_rad_pos < 0.0) angle_rad_pos += 2.0 * M_PI;
-
-          const double bin_float_pos = angle_rad_pos * static_cast<double>(hist_num_bins) / (2.0 * M_PI);
-          _bin_floats[idx] = static_cast<float>(static_cast<int>(bin_float_pos) % hist_num_bins);
-
-          const int bin_pos = static_cast<int>(bin_float_pos) % hist_num_bins;
-          local_bins[bin_pos] += g_soft_vote_scale;
-
-          double angle_rad_neg = angle_rad_pos + M_PI;
-          if (angle_rad_neg >= 2.0 * M_PI) angle_rad_neg -= 2.0 * M_PI;
-
-          const double bin_float_neg = angle_rad_neg * static_cast<double>(hist_num_bins) / (2.0 * M_PI);
-
-          const int bin_neg = static_cast<int>(bin_float_neg) % hist_num_bins;
-          local_bins[bin_neg] += g_soft_vote_scale;
+          vote_point(effect_knn_idxs_[r_s], local_bins);
         }
       }
 
@@ -721,30 +701,27 @@ void IdwLioF::Observe() {
         }
       }
 
-
-
       int valid_points_count = 0;
       for (size_t i = 0; i < effect_knn_num_; ++i) {
         if (effect_mask_[effect_knn_idxs_[i]]) valid_points_count++;
       }
 
-      // Build the bin weight LUT
+      // Build the boundary inverse-density weight LUT
       std::vector<float> bin_weight_lut(hist_num_bins, 0.0f);
 
       for (int i = 0; i < hist_num_bins; ++i) {
-        int raw_count = angle_histogram[i];
-
+        const int raw_count = angle_histogram[i];
         const float bin_density = static_cast<float>(raw_count) / static_cast<float>(g_soft_vote_scale);
 
         // Guard against division by zero producing inf
         if (bin_density > 1e-6f) {
-          bin_weight_lut[i] = std::pow(1.0f / bin_density, 1);
+          bin_weight_lut[i] = 1.0f / bin_density;
         } else {
-          bin_weight_lut[i] = 0.0f;  // Empty bins get zero weight
+          bin_weight_lut[i] = 0.0f;  // Empty boundaries get zero weight
         }
       }
 
-      // Compute weights for normal points
+      // Compute linearly interpolated weights for ordinary points
       double sum_normal_weights = 0.0;
       int count_normal_points = 0;
 
@@ -755,86 +732,54 @@ void IdwLioF::Observe() {
           continue;
         }
 
-        // Skip high-elevation points; they are handled later
+        // Skip high-elevation points; they receive fallback_weight below
         if (is_high_pitch[idx]) {
           continue;
         }
 
-        // Use _bin_floats
         const double bin_float = static_cast<double>(_bin_floats[idx]);
-        if (bin_float < 0) {
+        if (bin_float < 0.0) {
           continue;
         }
 
         const int idx_l_base = static_cast<int>(bin_float);
         const int idx_l = idx_l_base % hist_num_bins;
-        float w = bin_weight_lut[idx_l];
+        const int idx_r = (idx_l + 1) % hist_num_bins;
+
+        const float w_ratio = static_cast<float>(bin_float - static_cast<double>(idx_l_base));
+        float w = bin_weight_lut[idx_l] * (1.0f - w_ratio) + bin_weight_lut[idx_r] * w_ratio;
 
         // Validate the weight
-        if (std::isnan(w) || std::isinf(w) || w < 0) {
+        if (std::isnan(w) || std::isinf(w) || w < 0.0f) {
           w = 0.0f;
         }
 
         point_raw_weights_[idx] = w;
-
         sum_normal_weights += w;
         count_normal_points++;
       }
 
-      // Collect normal-point weights for median computation
-      std::vector<float> normal_weights;
-      normal_weights.reserve(count_normal_points);
-
-      for (size_t i = 0; i < effect_knn_num_; ++i) {
-        int idx = effect_knn_idxs_[i];
-        if (!effect_mask_[idx]) continue;
-        if (is_high_pitch[idx]) continue;
-        // Exclude points with _bin_floats < 0; their weights were not set properly
-        if (_bin_floats[idx] < 0) continue;
-        normal_weights.push_back(point_raw_weights_[idx]);
-      }
-
-      // Arithmetic mean over the same valid, non-high-pitch points.
+      // Arithmetic mean over valid, non-high-elevation points (fallback to 1.0 if unavailable).
       const double mean_weight = count_normal_points > 0
           ? sum_normal_weights / static_cast<double>(count_normal_points)
           : 0.0;
+      const double fallback_weight = std::isfinite(mean_weight) && mean_weight > 0.0
+          ? mean_weight : 1.0;
 
-      // Compute the median for comparison or an alternative fallback.
-      float median_weight = 0.0f;
-      if (!normal_weights.empty()) {
-        size_t n = normal_weights.size();
-        std::nth_element(normal_weights.begin(), normal_weights.begin() + n / 2, normal_weights.end());
-        if (n % 2 == 0) {
-          float w1 = normal_weights[n / 2 - 1];
-          float w2 = normal_weights[n / 2];
-          std::nth_element(normal_weights.begin(), normal_weights.begin() + n / 2 - 1, normal_weights.end());
-          w1 = normal_weights[n / 2 - 1];
-          median_weight = (w1 + w2) * 0.5f;
-        } else {
-          median_weight = normal_weights[n / 2];
-        }
-      }
-
-      // Select mean_weight or median_weight here. Fall back to a uniform base
-      // when there are no usable ordinary weights.
-      const double selected_weight = mean_weight;
-      const double fallback_weight = std::isfinite(selected_weight) && selected_weight > 0.0
-          ? selected_weight : 1.0;
-      // Assign fallback_weight to high-elevation and _bin_floats<0 points, then normalize globally
+      // Assign fallback_weight to high-elevation and _bin_floats < 0 points, then normalize globally
       double sum_weights = 0.0;
       for (size_t i = 0; i < effect_knn_num_; ++i) {
-          int idx = effect_knn_idxs_[i];
-          if (!effect_mask_[idx]) continue;
+        int idx = effect_knn_idxs_[i];
+        if (!effect_mask_[idx]) continue;
 
-          // Check both is_high_pitch and _bin_floats < 0
-          if (is_high_pitch[idx] || _bin_floats[idx] < 0) {
-              point_raw_weights_[idx] = fallback_weight;
-          }
-          sum_weights += point_raw_weights_[idx]; // Accumulate all weights
+        if (is_high_pitch[idx] || _bin_floats[idx] < 0.0f) {
+          point_raw_weights_[idx] = fallback_weight;
+        }
+        sum_weights += point_raw_weights_[idx];
       }
 
       // Global weight normalization
-      if (valid_points_count > 0 && (!std::isfinite(sum_weights) || sum_weights <= 0)) {
+      if (valid_points_count > 0 && (!std::isfinite(sum_weights) || sum_weights <= 0.0)) {
         for (size_t i = 0; i < effect_knn_num_; ++i) {
           const int idx = effect_knn_idxs_[i];
           if (effect_mask_[idx]) point_raw_weights_[idx] = 1.0;
@@ -842,13 +787,13 @@ void IdwLioF::Observe() {
         sum_weights = valid_points_count;
       }
       double global_scale_factor = 1.0;
-      if (sum_weights > 0) {
+      if (sum_weights > 0.0) {
         global_scale_factor = static_cast<double>(valid_points_count) / sum_weights;
       }
       for (size_t i = 0; i < effect_knn_num_; ++i) {
         int idx = effect_knn_idxs_[i];
         if (effect_mask_[idx]) {
-          point_raw_weights_[idx] *= global_scale_factor;//
+          point_raw_weights_[idx] *= global_scale_factor;
         }
       }
 
