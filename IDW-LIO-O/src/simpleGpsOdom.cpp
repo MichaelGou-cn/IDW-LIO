@@ -4,9 +4,8 @@
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/NavSatFix.h>
 #include <tf/transform_datatypes.h>
-#include <GeographicLib/Geocentric.hpp>
-#include <GeographicLib/LocalCartesian.hpp>
-#include <GeographicLib/Geoid.hpp>
+#include "Geocentric.hpp"
+#include "LocalCartesian.hpp"
 #include <deque>
 #include <mutex>
 

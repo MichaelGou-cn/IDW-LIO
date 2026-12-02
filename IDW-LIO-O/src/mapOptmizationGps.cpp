@@ -13,9 +13,8 @@
 #include <gtsam/slam/PriorFactor.h>
 #include <gtsam/slam/dataset.h>  // gtsam
 #include <std_srvs/Empty.h>
-#include <GeographicLib/Geocentric.hpp>
-#include <GeographicLib/LocalCartesian.hpp>
-#include <GeographicLib/Geoid.hpp>
+#include "Geocentric.hpp"
+#include "LocalCartesian.hpp"
 #include <csignal>
 #include <omp.h>
 
